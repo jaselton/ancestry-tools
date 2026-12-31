@@ -8,8 +8,9 @@ The example uses invented records. Core review uses the standard library. OCR an
 
 ## Ancestral Time Machine
 
-[Download the fictional interactive demo](voyage.html) and open it
-locally, or build it from scratch. The Vale family, settlements, treaty, war and
+[Watch the 10-second demo](voyage.mp4) · [Download the interactive map](voyage.html)
+
+Open the HTML file in a browser to explore the fictional journey offline. The Vale family, settlements, treaty, war and
 frontiers are invented. The map follows seven events over 500 years and 16
 generations. Select an event, scrub the timeline or change playback speed.
 
