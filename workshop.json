@@ -1,0 +1,40 @@
+{
+  "sha256": "abfa433aad629e66d2e6600f74cc2488de68fee1c783ec9ebb55ffa6f5d9542a",
+  "links": {
+    "@F@/@C@/@P@": {
+      "evidence": [
+        {
+          "origin": "Harbor baptism register",
+          "citation": "Fictional parish archive, volume 2",
+          "position": "supports",
+          "page": "Image 42, line 8",
+          "literal": "Alex, enfant de R[?]wan",
+          "translation": "Alex, child of R[?]wan",
+          "interpretation": "Possible match. Check the unclear letter.",
+          "review": "unclear",
+          "access": "restricted"
+        }
+      ],
+      "attempts": [
+        {
+          "collection": "Fictional parish index",
+          "place": "Imaginary Harbor",
+          "span": "1824–1826",
+          "query": "Alex Sample",
+          "outcome": "miss",
+          "coverage": "partial"
+        },
+        {
+          "collection": "Fictional parish index",
+          "place": "Imaginary Harbor",
+          "span": "1824–1826",
+          "query": "Alex Sample",
+          "outcome": "blocked",
+          "coverage": "unknown"
+        }
+      ],
+      "argument": "",
+      "next": "Request a second reading of line 8 after access is confirmed."
+    }
+  }
+}

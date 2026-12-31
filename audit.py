@@ -1,5 +1,6 @@
 """Offline, read-only GEDCOM triage. No network, searches or tree edits."""
 import argparse
+from review import read_tree, assess, prepare, link_view
 from correlation import identities, dna_review
 import html
 import json
@@ -95,6 +96,7 @@ def audit(data, ledger=None):
                     relatives[child].add(('parent', parent))
                     relatives[parent].add(('child', child))
     identities(people, dates, relatives, add)
+    history = defaultdict(list)
     prior_searches = defaultdict(set)
     unused = set(ledger)
     for child, fids in links.items():
@@ -129,15 +131,17 @@ def audit(data, ledger=None):
                         if source[1].startswith('@') and records.get(source[1], ('',))[0] != 'SOUR':
                             add(2, key, 'Unresolved source ' + source[1], 'Locate the missing source record.')
                 entry = ledger.get(key, {})
-                if not isinstance(entry, dict) or set(entry) - {'evidence', 'searches', 'next', 'argument', 'dna'}:
+                if not isinstance(entry, dict) or set(entry) - {'evidence', 'searches', 'next', 'argument', 'dna', 'attempts'}:
                     raise ValueError('Invalid ledger entry for ' + key)
+                if not all(isinstance(entry.get(field, ''), str) for field in ('argument', 'next')):
+                    raise ValueError('Argument and next step must be text')
+                pending = assess(entry, key, add, history)
                 groups = defaultdict(set)
                 for item in entry.get('evidence', []):
-                    if (set(item) != {'origin', 'citation', 'position'} or
-                            not all(isinstance(v, str) and v.strip() for v in item.values()) or
-                            item['position'] not in ('supports', 'opposes', 'uncertain')):
-                        raise ValueError('Check evidence fields for ' + key)
-                    groups[item['origin'].strip().casefold()].add(item['position'])
+                    origin = item['origin'].strip().casefold()
+                    groups[origin].add(item['position'])
+                for origin in pending:
+                    groups[origin].add('uncertain')
                 support = sum(v == {'supports'} for v in groups.values())
                 if any('opposes' in v for v in groups.values()):
                     rank, label, action = 1, 'Contrary evidence', 'Explain the disagreement before accepting this link.'
@@ -151,6 +155,8 @@ def audit(data, ledger=None):
                     rank, label, action = 1, 'DNA discrepancy', 'Review the hypothesis and the supplied range.'
                 if rank != 1 and any(r['priority'] == 1 for r in rows[start:]):
                     rank, label, action = 1, 'Link conflict', 'Resolve identity or chronology before evaluating support.'
+                if pending and rank > 2:
+                    rank, label, action = 2, 'Pending source review', 'Resolve the manual review items.'
                 searches = entry.get('searches', [])
                 if not isinstance(searches, list) or not all(isinstance(s, str) for s in searches):
                     raise ValueError('Invalid search log for ' + key)
@@ -159,6 +165,10 @@ def audit(data, ledger=None):
                     if normalized:
                         prior_searches[normalized].add(key)
                 add(rank, key, label, entry.get('next') or action,
+                    path=[fid, child, parent], held_origins=sorted(pending), attempts=entry.get('attempts', []),
+                    timeline=sorted((year, pid, event) for pid in (parent, child)
+                                    for event, years_set in zip(('Birth', 'Death'), dates[pid])
+                                    for year in years_set),
                     relationship=sorted(pedigree) or ['unspecified'],
                     leads=sorted(candidates), supporting_origins=support,
                     evidence=entry.get('evidence', []), searches=list(dict.fromkeys(searches)),
@@ -168,6 +178,11 @@ def audit(data, ledger=None):
             add(2, 'Search log', 'Repeated search across links',
                 'Check scope and previous outcomes before repeating the lookup.',
                 search=search, links=sorted(keys))
+    for scope, logs in history.items():
+        if len(logs) > 1:
+            add(2, 'Search log', 'Repeated search scope',
+                'Compare outcomes and coverage before another lookup.',
+                scope=scope, links=sorted({x[0] for x in logs}), outcomes=logs)
     if unused:
         raise ValueError('Ledger contains unmatched links. Check IDs before reuse.')
     return sorted(rows, key=lambda x: (x['priority'], x['id'], x['finding']))
@@ -176,11 +191,20 @@ def audit(data, ledger=None):
 def dashboard(rows):
     esc = html.escape
     body = []
+    paths = {row['id']: row['path'] for row in rows if 'path' in row}
     for row in rows:
         details = {k: v for k, v in row.items() if k not in ('priority', 'id', 'finding', 'next') and v != "" and v != []}
-        body.append('<article data-rank="{}"><b>P{} · {}</b><h2>{}</h2><p>{}</p><details><summary>Review notes</summary><pre>{}</pre></details></article>'.format(
-            row['priority'], row['priority'], esc(row['id']), esc(row['finding']),
-            esc(row['next']), esc(json.dumps(details, ensure_ascii=False, indent=2))))
+        focus = [row['id'], *row.get('path', []), *row.get('links', [])]
+        for k in [row['id'], *row.get('links', [])]:
+            focus.extend(paths.get(k, []))
+        if row['finding'] == 'Possible duplicate identity':
+            focus.extend(row['id'].split(' ↔ '))
+        category = ('Links' if 'relationship' in row else
+                    'Manual' if row['finding'] in ('Manual review required', 'Incomplete search') else
+                    'Conflicts' if row['priority'] == 1 else 'Other')
+        body.append('<article data-focus="{}" data-category="{}" data-rank="{}"><b>P{} · {}</b><h2>{}</h2><p>{}</p>{}<details><summary>Review notes</summary><pre>{}</pre></details></article>'.format(
+            esc(json.dumps(focus)), category, row['priority'], row['priority'], esc(row['id']), esc(row['finding']),
+            esc(row['next']), link_view(row), esc(json.dumps(details, ensure_ascii=False, indent=2))))
     return """<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
@@ -190,24 +214,44 @@ h1,h2{font-family:Georgia,serif;margin:.4em 0}h2{font-size:22px}
 article{background:white;border-left:5px solid #528379;padding:18px;margin:14px 0;overflow-wrap:anywhere}
 [data-rank="1"]{border-color:#ad4524}input,select{font:inherit;padding:8px;max-width:90%}
 summary{cursor:pointer}pre{white-space:pre-wrap;font-size:14px}
+button{padding:8px 12px;border:1px solid #136a55;border-radius:6px;background:#e6f4ed;color:#164e41;cursor:pointer;font:inherit}
+button:hover,button:focus{background:#cde5db}.path{margin:15px 0}
+ol{list-style:none;border-left:2px solid #528379;padding-left:15px}ol li{margin:6px 0}
+section{background:#f7f6ee;padding:12px;margin:10px 0}details{margin-top:10px}
+input,select,button{margin:3px;max-width:95%;box-sizing:border-box}
 </style><h1>Lineage review</h1><p>Private · Priorities guide review. No relationship is certified.
 Leads are unverified. DNA ranges are reviewer supplied. Duplicate candidates require manual review. Approximate dates are excluded from chronology checks.</p>
 <input aria-label="Search" placeholder="Search links or notes" id="query">
 <select id="rank" aria-label="Priority"><option value="">All priorities</option>
 <option value="1">P1 · Conflicts and errors</option><option value="2">P2 · Gaps and leads</option>
 <option value="3">P3 · Corroboration</option><option value="4">P4 · Proof review</option></select>
+<select id="category" aria-label="Queue"><option value="">All queues</option>
+<option>Links</option><option>Manual</option><option>Conflicts</option><option>Other</option></select>
+<button id="reset">Show all</button><p id="focusLabel"></p>
 <p id="total" aria-live="polite"></p>""" + ''.join(body) + """
 <script>
 const q=document.querySelector('#query'), r=document.querySelector('#rank');
+const category=document.querySelector('#category');
+let person='';
 function filter(){
+ document.querySelector('#focusLabel').textContent=person?'Showing records for '+person:'';
  let n=0;
  for(const card of document.querySelectorAll('article')){
- card.hidden=!!(r.value && r.value!==card.dataset.rank)||!card.textContent.toLowerCase().includes(q.value.toLowerCase());
+ card.hidden=(person && !JSON.parse(card.dataset.focus).includes(person))||
+ (category.value && category.value!==card.dataset.category)||!!(r.value && r.value!==card.dataset.rank)||!card.textContent.toLowerCase().includes(q.value.toLowerCase());
  if(!card.hidden)n++;
  }
  document.querySelector('#total').textContent=n+' review items';
 }
-q.oninput=r.onchange=filter;filter();
+function selectPerson(id){
+ person=id;
+ q.value=r.value=category.value='';
+ filter();
+ document.querySelector('#focusLabel').scrollIntoView();
+}
+for(const b of document.querySelectorAll('[data-person]'))b.onclick=()=>selectPerson(b.dataset.person);
+document.querySelector('#reset').onclick=()=>selectPerson('');
+q.oninput=r.onchange=category.onchange=filter;filter();
 </script></html>"""
 
 
@@ -226,7 +270,7 @@ def main():
     parser.add_argument('output', type=Path)
     parser.add_argument('--ledger', type=Path)
     args = parser.parse_args()
-    raw = args.tree.read_bytes()
+    raw, archive = read_tree(args.tree)
     digest = hashlib.sha256(raw).hexdigest()
     ledger = {'sha256': digest, 'links': {}}
     if args.ledger:
@@ -234,14 +278,19 @@ def main():
         if ledger.get('sha256') != digest:
             parser.error('Different tree snapshot. Reconcile IDs and evidence manually.')
     rows = audit(raw.decode('utf-8-sig'), ledger['links'])
+    if archive is not None:
+        rows.append(dict(priority=2 if archive['missing'] else 4, id='GEDZIP',
+                         finding='Attachment inventory', next='Check unresolved file references locally.',
+                         inventory=archive))
+    packets, summary = prepare(rows)
     if not args.ledger:
-        ledger['links'] = {r['id']: {'evidence': [], 'dna': [], 'searches': [], 'argument': '', 'next': ''}
+        ledger['links'] = {r['id']: {'evidence': [], 'attempts': [], 'dna': [], 'searches': [], 'argument': '', 'next': ''}
                            for r in rows if 'relationship' in r}
     dest = args.output.resolve()
     if Path(__file__).resolve().parent in dest.parents:
         parser.error('Keep reports outside the code directory.')
     dest.mkdir(mode=0o700, parents=True, exist_ok=False)
-    for name, content in [('queue.json', rows), ('ledger.json', ledger)]:
+    for name, content in [('queue.json', rows), ('ledger.json', ledger), ('proof.json', packets), ('counts.json', summary)]:
         (dest / name).write_text(json.dumps(content, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     (dest / 'index.html').write_text(dashboard(rows), encoding='utf-8')
     print(f'{len(rows)} review items. No searches performed.')

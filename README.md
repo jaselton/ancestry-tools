@@ -19,6 +19,55 @@ Open the generated **index.html** locally. Search IDs or notes and filter by pri
 The example contains two birth years, an apparently impossible death date for
 a birth parent, and two copies of one source. All three review items remain P1.
 
+## Explore the review dashboard
+
+```sh
+python3 audit.py example.ged ../workshop --ledger workshop.json
+```
+
+This synthetic example has six cards. Choose **Manual** for a restricted
+transcription and two incomplete searches. Choose **Links** and select either
+person to follow related cards. **Show all** clears filters. The timeline shows
+reported birth and death years, including disagreements. Open the proof checklist
+to see what still needs review.
+
+Each audit writes **proof.json** with one review packet per link. Review the
+full queue as well. The checklist is a prompt, never a proof certification.
+**counts.json** contains aggregate counts only. Keep the other files private.
+Even aggregate counts may be sensitive in small datasets.
+
+### Source review
+
+Start with the existing evidence fields. Add **page** for a precise locator.
+Record **literal** exactly as read, preserving uncertain letters. Keep
+**translation** and **interpretation** separate. These fields require the
+literal text and locator. Use **review** values pending, unclear or verified,
+and **access** values open or restricted. A transcription requires explicit
+verification to count. A restricted or pending item holds every copy of that
+origin out of support, while contrary evidence still raises a conflict.
+Update a working ledger after manual review, then generate a new output folder.
+Legacy evidence without transcription or status keeps its previous behavior.
+
+### Search coverage
+
+Use **attempts** as in workshop.json. Required fields are collection, place,
+span, query, outcome (hit, miss, blocked or incomplete) and coverage (complete,
+partial or unknown). Date and notes are optional. The same four scope fields
+are matched ignoring case and extra whitespace. A blocked or incomplete search,
+or a miss without complete coverage, goes to Manual. No search outcome counts
+as automatic evidence. The original free-text searches array still works.
+
+### GEDZIP input
+
+Use a .gdz or .gedzip in place of a .ged file. Supply a single UTF-8 root
+.ged or .gedcom member up to 64 MiB and at most 20,000 archive entries.
+The inventory compares literal FILE paths against attachment names.
+External URLs and encoded paths may appear unresolved. The tool reads only
+the tree member and checks archive metadata. It never extracts media.
+The ledger digest covers the embedded GEDCOM bytes only. Verify any changed
+attachments separately. Encrypted entries, ambiguous trees, symlinks,
+duplicate paths and traversal paths are rejected.
+
 ## Review one relationship
 
 1. On an authorized review, run `python3 audit.py /private/tree.ged /private/review-01`.
