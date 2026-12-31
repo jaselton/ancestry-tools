@@ -1,5 +1,6 @@
 """Offline, read-only GEDCOM triage. No network, searches or tree edits."""
 import argparse
+import media
 from review import read_tree, assess, prepare, link_view
 from correlation import identities, dna_review
 import html
@@ -269,8 +270,15 @@ def main():
     parser.add_argument('tree', type=Path)
     parser.add_argument('output', type=Path)
     parser.add_argument('--ledger', type=Path)
+    parser.add_argument('--media', action='store_true', help='Extract supported GEDZIP attachments')
+    media.options(parser)
     args = parser.parse_args()
     raw, archive = read_tree(args.tree)
+    view = args.media or args.ocr
+    if view and archive is None:
+        parser.error('Use a GEDZIP archive or media.py for loose files.')
+    if args.ocr:
+        media.validate_tools(args.lang)
     digest = hashlib.sha256(raw).hexdigest()
     ledger = {'sha256': digest, 'links': {}}
     if args.ledger:
@@ -292,7 +300,11 @@ def main():
     dest.mkdir(mode=0o700, parents=True, exist_ok=False)
     for name, content in [('queue.json', rows), ('ledger.json', ledger), ('proof.json', packets), ('counts.json', summary)]:
         (dest / name).write_text(json.dumps(content, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
-    (dest / 'index.html').write_text(dashboard(rows), encoding='utf-8')
+    report = dashboard(rows)
+    if view:
+        media.from_zip(args.tree, dest, raw, args.lang if args.ocr else None)
+        report = report.replace('</h1>', '</h1><a href="gallery.html">Open archive media</a>', 1)
+    (dest / 'index.html').write_text(report, encoding='utf-8')
     print(f'{len(rows)} review items. No searches performed.')
 
 

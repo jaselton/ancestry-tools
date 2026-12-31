@@ -1,6 +1,7 @@
 """Local archive inspection and structured evidence review."""
 import re
 import stat
+from urllib.parse import unquote
 from collections import Counter
 from zipfile import ZipFile, is_zipfile
 
@@ -36,6 +37,7 @@ def read_tree(path):
             raise ValueError('Tree exceeds import limit')
         files.remove(trees[0])
         refs = set(re.findall(r'(?m)^\d+ FILE ([^\r\n]+)', raw.decode('utf-8-sig')))
+        refs = {ref if ref in files else unquote(ref) for ref in refs}
         return raw, dict(attachments=len(files), referenced=len(refs),
                          missing=sorted(refs - files), unreferenced=len(files - refs))
 

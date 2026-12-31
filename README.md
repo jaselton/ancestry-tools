@@ -4,7 +4,7 @@ Review GEDCOM evidence, identify possible duplicates, compare autosomal SNPs
 and check three-way segment overlaps locally with Python 3.9+.
 Read the [project survey](PROJECTS.md) for design references and review priorities.
 It never looks up people, contacts services, changes a tree or schedules work.
-The example uses invented records. There are no dependencies.
+The example uses invented records. Core review uses the standard library. OCR and TIFF previews use optional local tools.
 
 ## Try the example
 
@@ -61,12 +61,52 @@ as automatic evidence. The original free-text searches array still works.
 
 Use a .gdz or .gedzip in place of a .ged file. Supply a single UTF-8 root
 .ged or .gedcom member up to 64 MiB and at most 20,000 archive entries.
-The inventory compares literal FILE paths against attachment names.
-External URLs and encoded paths may appear unresolved. The tool reads only
-the tree member and checks archive metadata. It never extracts media.
+The inventory checks literal FILE references first, then percent-decoded names.
+It never fetches remote URLs. By default only the tree member is read. Use
+the options below to copy and view supported attachments.
 The ledger digest covers the embedded GEDCOM bytes only. Verify any changed
 attachments separately. Encrypted entries, ambiguous trees, symlinks,
 duplicate paths and traversal paths are rejected.
+
+### Media gallery and local OCR
+
+Run one command per new private output directory. All paths below are examples.
+
+```sh
+python3 audit.py ../archive.gdz ../viewer --media
+python3 audit.py ../archive.gdz ../searchable --ocr --lang eng
+python3 media.py ../loose-scans ../register.pdf ../page.jpg --ocr --lang eng
+```
+
+Open index.html. For GEDZIP select **Open archive media**. Search by original
+file name, enclosing GEDCOM record ID or OCR text. Matching pages remain visible.
+Select a scan to zoom, press Escape to return and use **Save page text** to
+export a reading. PDFs open in the browser's PDF viewer. The standalone command
+accepts one or more loose files and also works without OCR.
+
+* **--media** copies supported attachments, including unreferenced ones, to
+  generated names in media/. Originals retain their bytes and embedded metadata.
+  media.json maps names, SHA-256 digests, enclosing record IDs and page results.
+  An OBJE record ID identifies a media record. It may serve multiple people.
+* **--ocr** implies extraction. Install Tesseract and the desired trained data.
+  Check `tesseract --list-langs` before choosing a language such as eng or eng+fra.
+  PDF OCR needs Poppler (pdfinfo and pdftoppm). TIFF previews need Pillow.
+  On macOS, `brew install tesseract poppler` supplies the command-line tools.
+  Install Pillow in your Python environment with `python3 -m pip install Pillow`.
+* **Review** every page against the original. Machine readings are separate
+  UTF-8 text files. They never populate evidence or change the ledger. Expect
+  errors on handwriting, columns, faded ink and historical type. Empty text
+  does not establish an absence. Review skipped or incomplete items in media.json.
+* **Scope** includes JPEG, PNG, GIF, WebP, TIFF, PDF, MP3, WAV, Ogg, M4A,
+  MOV, MP4 and WebM with recognized headers. Browser codec support varies.
+  OCR processes images and rendered PDF pages only. Audio is not transcribed.
+  TIFF previews and OCR share a 250-page budget per run. Files over 128 MiB
+  or exceeding 512 MiB cumulative extracted originals are skipped. Derived
+  previews require extra disk space. External commands time out after 90 seconds each.
+* **Privacy** applies to the entire report folder. Keep it outside Git and
+  synced or shared directories. Use trusted inputs only. Header checks are
+  not malware detection. Opening an original invokes the local viewer.
+  No remote OCR service, server or network access is required.
 
 ## Review one relationship
 
