@@ -1,0 +1,14 @@
+*
+!.gitignore
+!README.md
+!audit.py
+!test_audit.py
+!demo.ged
+!demo.json
+!correlation.py
+!test_correlation.py
+!example.ged
+!example.json
+!dna.py
+!test_dna.py
+!PROJECTS.md

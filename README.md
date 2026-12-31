@@ -1,0 +1,166 @@
+# Ancestors · Offline evidence review
+
+Review GEDCOM evidence, identify possible duplicates, compare autosomal SNPs
+and check three-way segment overlaps locally with Python 3.9+.
+Read the [project survey](PROJECTS.md) for design references and review priorities.
+It never looks up people, contacts services, changes a tree or schedules work.
+The example uses invented records. There are no dependencies.
+
+## Try the example
+
+Run from this directory, choosing a fresh output folder each time.
+
+```sh
+python3 -m unittest -v
+python3 audit.py demo.ged ../example-review --ledger demo.json
+```
+
+Open the generated **index.html** locally. Search IDs or notes and filter by priority.
+The example contains two birth years, an apparently impossible death date for
+a birth parent, and two copies of one source. All three review items remain P1.
+
+## Review one relationship
+
+1. On an authorized review, run `python3 audit.py /private/tree.ged /private/review-01`.
+   Keep all inputs and outputs outside Git. Use a protected local folder.
+   Treat the HTML, ledger and queue as sensitive even though names are omitted by default.
+   Citations, IDs and free text can reveal living people.
+2. Copy the generated ledger.json to a separate private working file. Each key
+   identifies family, child and parent, in that order. Check the identities,
+   relationship type, dates, places and family line against the original records.
+   A family citation or birth source is only a lead. Read it before assigning a position.
+3. For each reviewed item, add an object to the link's evidence array as in demo.json.
+   Use the same **origin** for an original, its scan, index and transcript, and for
+   accounts copied from that record. Compare informants for independence.
+   Include repository, collection, record, page or image and what it says in **citation**.
+   Set **position** to supports, opposes or uncertain. A mixed origin is excluded
+   from support. Any opposition triggers review. Origin grouping uses trimmed,
+   case-insensitive labels supplied by the reviewer.
+4. Record previous searches including dates, jurisdictions, coverage, variants
+   and negative results in **searches**. Check the log before repeating work.
+   Use **next** for one specific record to check. In **argument**, state the
+   question, compare independent evidence, explain conflicts and alternatives,
+   identify gaps and give a provisional conclusion with citations.
+5. Run `python3 audit.py /private/tree.ged /private/review-02 --ledger /private/working.json`.
+   Compare queue.json and the dashboard with the earlier review. The ledger is bound
+   to the exact input bytes. For a new export, generate a fresh ledger and manually
+   reconcile IDs before transferring reviewed evidence.
+
+## Limits
+
+P1 covers contradictions and broken links. P2 covers gaps and leads, P3 a single supporting
+origin, and P4 multiple supporting origins. These are review priorities only.
+Check all person and family flags before drawing conclusions. One person may
+appear in several items. No score establishes genealogical proof.
+
+This is a subset reader for INDI, FAM, FAMC, PEDI, CHIL, HUSB, WIFE, BIRT, DEAT,
+DATE and selected SOUR/PAGE fields. It skips unsupported tags. It compares
+unqualified years and standard English month dates at year precision only.
+Biological timing checks require explicit birth pedigree and allow the year
+after a parent's death. Missing or alternative pedigrees require manual review.
+It does not resolve identities, infer independence, process genotype files itself or certify lineage.
+
+Workflow inspired by [Genealogy Workforce](https://github.com/sethladd/genealogy-workforce-antigravity-plugin).
+This is a separate implementation.
+
+## DNA correlation and possible duplicates
+
+Run the fictional five-item example in a fresh directory.
+
+```sh
+python3 audit.py example.ged ../correlation-review --ledger example.json
+```
+
+Search the dashboard for **DNA** or **duplicate identity** and expand Review notes.
+Only use authorized, pseudonymous comparison summaries. Keep the alias key separately.
+Never enter raw DNA in the ledger, real kit IDs or identifying URLs. Outputs retain all supplied fields.
+
+### DNA review
+
+In a link's optional `dna` array, enter one object per unordered autosomal comparison
+as shown in example.json. Supply two stable aliases in `kits` (case insensitive),
+reported total shared centimorgans in `cm`, the proposed relationship and descent
+paths in `hypothesis`, the inclusive interval in `range_cm`, its cited source and
+version in `reference`, and the match record locator in `citation`. The example
+interval is invented for testing. No relationship table is bundled.
+
+An out-of-range value flags the comparison and link P1 for investigation.
+A compatible result stays P2 and adds no documentary support. Compare alternatives
+and check pedigree collapse, endogamy and measurement differences before drawing
+conclusions. For each pair, common_matches lists aliases with positive reported
+sharing with both members inside that link only. No shared segments are verified.
+The reviewer supplies the tree paths and checks how each match bears on the link.
+Do not use this comparison for Y-DNA, mtDNA or sequence data.
+
+### Identity review
+
+Distinct person IDs with an identical normalized multi-token NAME, including
+alternate NAME entries, become candidates only when they also share a birth or
+death year, the same event place, or a parent or child ID in the same role.
+Years are displayed as two lists per ID, birth then death. Different years and
+possible siblings receive cautions. Common names and places can still yield false
+positives. Spelling changes and missing records can hide duplicates. Review
+originals and family groups before any decision. No records are merged.
+
+## Offline autosomal DNA tools
+
+Use only files you have permission to compare. Keep every input, alias map and
+output outside the checkout, in protected local storage. The commands create a
+fresh directory with review.json and a searchable index.html. Neither sends data
+or modifies the ledger. Never submit real reports in issues or pull requests.
+
+### Raw genotype comparison
+
+```sh
+python3 dna.py ../comparison --build 37 --raw ../one.txt ../two.txt ../three.txt
+```
+
+Supply two or three distinct UTF-8 files, assigned A, B and C in argument order.
+Use comma or tab separated rows with marker ID, chromosome, one-based position,
+and a two-letter genotype or two allele columns. An rsid header and # comments
+are optional. Include only forward-strand data on the same verified reference
+build (37 or 38). The build flag is an assertion for files without a declaration.
+Conflicting build or GRCh numbers in comments stop the run. No liftover or strand
+correction is performed. Use separate kits for separate people.
+
+Only diploid A/C/G/T calls on chromosomes 1–22 are compared. Inspect the counts
+for heterozygous, excluded and missing calls. IBS0, IBS1 and IBS2 count pairs
+sharing zero, one or both allele copies by state. The three-kit scan requires a
+common allele at each compared marker. Unphased runs may switch parental copies.
+A shared run cannot establish inheritance or confirm a common ancestor.
+
+Runs require at least 500 shared markers and 1,000,000 inclusive bp by default.
+A discordance, different marker ID at a common position, common no-call,
+chromosome change or gap over 500,000 bp ends a run. Absent positions are skipped.
+Tune --min-snps, --min-bp and --max-gap for exploratory screening. These are
+engineering defaults with no clinical or statistical validation. No cM estimate,
+phasing, medical interpretation, sequencing reads or VCF input is supported.
+
+### Segment triangulation
+
+Save these invented rows as a CSV outside the checkout.
+
+```csv
+kit1,kit2,build,chrom,start,end
+A,B,37,1,1000000,6000000
+A,C,37,1,2000000,7000000
+B,C,37,1,3000000,8000000
+```
+
+```sh
+python3 dna.py ../overlaps --build 37 --segments ../pairs.csv --min-bp 1000000
+```
+
+Expect one candidate on chromosome 1 from 3,000,000 through 6,000,000.
+Use independently reported matching segments with short pseudonyms, one build
+and 1-based inclusive endpoints. All three pairs must overlap on the same
+autosome. A missing pair gives no candidate. Identical intervals collapse.
+Distinct nested intervals may describe the same event. Review phase, marker
+density and pair quality separately. See the [three-pair criterion](https://www.myheritage.com/help/en/articles/12852447-what-are-triangulated-segments-in-the-chromosome-browser-one-to-many).
+This mode cannot verify the underlying genetic calls or parental side.
+
+## Repeated search review
+
+The GEDCOM dashboard flags identical search log entries across links after
+normalizing case and whitespace. Include collection, place, date span and outcome
+to make a negative search reusable. Similar wording alone never blocks a search.

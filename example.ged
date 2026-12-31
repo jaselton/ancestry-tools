@@ -1,0 +1,22 @@
+0 HEAD
+1 SOUR SYNTHETIC
+0 @P@ INDI
+1 NAME Rowan /Example/
+1 BIRT
+2 DATE 1800
+0 @C@ INDI
+1 NAME Alex /Sample/
+1 BIRT
+2 DATE 1825
+2 PLAC Imaginary Harbor
+1 FAMC @F@
+2 PEDI birth
+0 @D@ INDI
+1 NAME ALEX /SAMPLE/
+1 BIRT
+2 DATE 1825
+2 PLAC Imaginary Harbor
+0 @F@ FAM
+1 HUSB @P@
+1 CHIL @C@
+0 TRLR

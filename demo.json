@@ -1,0 +1,23 @@
+{
+  "sha256": "e84a67e842ce2cc98551b2c471d422af15a0d00e44db0c22368b939e3de5f9c9",
+  "links": {
+    "@F1@/@I2@/@I1@": {
+      "evidence": [
+        {
+          "origin": "Register 1",
+          "citation": "Page 3, scan",
+          "position": "supports"
+        },
+        {
+          "origin": "Register 1",
+          "citation": "Page 3, transcript",
+          "position": "supports"
+        }
+      ],
+      "searches": [
+        "Example index, 1875, no match"
+      ],
+      "argument": "Identity unresolved."
+    }
+  }
+}

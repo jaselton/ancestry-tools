@@ -1,0 +1,51 @@
+{
+  "sha256": "abfa433aad629e66d2e6600f74cc2488de68fee1c783ec9ebb55ffa6f5d9542a",
+  "links": {
+    "@F@/@C@/@P@": {
+      "dna": [
+        {
+          "kits": [
+            "A",
+            "B"
+          ],
+          "cm": 90,
+          "hypothesis": "Synthetic scenario",
+          "range_cm": [
+            20,
+            80
+          ],
+          "reference": "Invented test interval",
+          "citation": "Fictional pair AB"
+        },
+        {
+          "kits": [
+            "A",
+            "C"
+          ],
+          "cm": 20,
+          "hypothesis": "Synthetic scenario",
+          "range_cm": [
+            20,
+            80
+          ],
+          "reference": "Invented test interval",
+          "citation": "Fictional pair AC"
+        },
+        {
+          "kits": [
+            "B",
+            "C"
+          ],
+          "cm": 80,
+          "hypothesis": "Synthetic scenario",
+          "range_cm": [
+            20,
+            80
+          ],
+          "reference": "Invented test interval",
+          "citation": "Fictional pair BC"
+        }
+      ]
+    }
+  }
+}
