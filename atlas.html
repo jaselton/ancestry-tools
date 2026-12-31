@@ -1,0 +1,128 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline';base-uri 'none'">
+<title>Ancestral Time Machine</title>
+<style>
+*{box-sizing:border-box}body{background:#091f25;color:#f9efd6;font:16px system-ui;margin:0 auto;padding:2vw;max-width:1260px}
+canvas{width:100%;display:block;border:1px solid #54736c}nav{display:flex;align-items:center;gap:12px;margin:18px 0;flex-wrap:wrap}
+button,select{font:inherit;color:inherit;background:#15353a;border:1px solid #56716e;padding:.5em .9em;border-radius:5px;cursor:pointer}
+button:hover{background:#24535a}input{accent-color:#f2b45f;flex:1;min-width:100px}
+#play{background:#efb869;color:#10272b;font-weight:bold;min-width:6em}
+p,summary{color:#b0cbc6;line-height:1.5}summary{cursor:pointer}#current{font:23px Georgia;color:#ffe2a6}
+#list button{display:block;width:100%;text-align:left;margin:5px 0}small{letter-spacing:.1em}
+</style>
+<canvas id="film" width="1600" height="900" aria-label="Animated ancestral event map"></canvas>
+<nav><button id="play">Play</button><input type="range" min="0" max="10000" value="0" aria-label="Timeline">
+<select aria-label="Speed" id="speed"><option value=".25">¼×</option><option value=".5">½×</option><option selected value="1">1×</option><option value="2">2×</option></select>
+<button id="prev">Previous</button><button id="next">Next</button></nav>
+<div id="current"></div><p id="context"></p>
+<details><summary id="summary"></summary><div id="list"></div></details>
+<p>Lines connect records in date order. Dashes mark a change of person. No route or cause is established.
+Coastlines from Natural Earth. Context and borders come from the supplied scenario.</p>
+<script>
+const data=__STORY__,land=__LAND__;
+const el=id=>document.getElementById(id),canvas=el('film'),c=canvas.getContext('2d'),events=data.events;
+const gold='#ffca79',ivory='#fff2d2',aqua='#90d7c4',dark='#09252b';
+const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(v,b)),smooth=v=>v*v*(3-2*v);
+const wrap=x=>((x+540)%360)-180;
+const xs=events.map(e=>e.xy[1]).sort((a,b)=>a-b);
+let gap=-1,west=0;
+xs.forEach((x,i)=>{const next=i+1<xs.length?xs[i+1]:xs[0]+360;if(next-x>gap){gap=next-x;west=next%360}});
+const lon=wrap(west+(360-gap)/2);
+const latitudes=events.map(e=>e.xy[0]),north=Math.max(...latitudes),south=Math.min(...latitudes);
+const lat=(north+south)/2,stretch=clamp(Math.cos(lat*Math.PI/180),.45,1);
+const unit=Math.min(38,1170/Math.max(1,(360-gap)*stretch),430/Math.max(1,north-south));
+const xy=([y,x])=>[800+wrap(x-lon)*unit*stretch,460+(lat-y)*unit];
+const base=document.createElement('canvas');base.width=1760;base.height=990;
+const b=base.getContext('2d');b.translate(80,45);
+const sea=b.createRadialGradient(780,400,90,780,400,980);sea.addColorStop(0,'#205461');sea.addColorStop(1,'#092831');b.fillStyle=sea;b.fillRect(-80,-45,1760,990);
+const path=new Path2D();
+for(const ring of land){
+ for(const offset of [-360,0,360,720]){
+  ring.forEach(([x,y],i)=>{const px=800+(x+offset-lon)*unit*stretch,py=460+(lat-y)*unit;i?path.lineTo(px,py):path.moveTo(px,py)});path.closePath();
+ }
+}
+for(const width of [24,16,9,4]){b.lineWidth=width;b.strokeStyle='rgba(132,207,195,.09)';b.stroke(path)}
+const tint=b.createLinearGradient(0,0,1400,800);tint.addColorStop(0,'#718974');tint.addColorStop(1,'#b8b495');b.fillStyle=tint;b.fill(path);
+b.lineWidth=1.4;b.strokeStyle='#ded3a7';b.stroke(path);
+b.save();b.clip(path);b.beginPath();for(let i=-1100;i<1900;i+=6){b.moveTo(i,-60);b.lineTo(i+1060,1000)}b.strokeStyle='#273d3530';b.lineWidth=1;b.stroke();b.restore();
+const step=unit>15?5:unit>6?10:30;
+b.beginPath();for(let i=-180;i<180;i+=step){const [x]=xy([0,i]);b.moveTo(x,-45);b.lineTo(x,945)}
+for(let i=-90;i<=90;i+=step){const [,y]=xy([i,0]);b.moveTo(-80,y);b.lineTo(1680,y)}
+b.strokeStyle='#d6f3da26';b.lineWidth=1;b.stroke();
+let seed=99;function rand(){seed=(seed*16807)%2147483647;return seed/2147483647}
+for(let i=0;i<80000;i++){b.fillStyle=i%2?'#ffffff10':'#00000010';b.fillRect(rand()*1760-80,rand()*990-45,1.6,1.6)}
+function text(s,x,y,size,color=ivory,align='left',family='Georgia',width=1500){
+ c.fillStyle=color;c.textAlign=align;c.font=size+'px '+family;c.fillText(s,x,y,width)
+}
+function circle(x,y,r,fill,stroke,w=2){
+ c.beginPath();c.arc(x,y,r,0,Math.PI*2);if(fill){c.fillStyle=fill;c.fill()}if(stroke){c.strokeStyle=stroke;c.lineWidth=w;c.stroke()}
+}
+const n=events.length,first=events[0].year,last=events[n-1].year;
+const timeAt=i=>n===1?0:.09+.80*i/(n-1);
+const position=t=>{const v=clamp((t-.09)/.80)*(n-1);return Math.abs(v-Math.round(v))<1e-7?Math.round(v):v};
+function draw(t){
+ const f=position(t),i=Math.floor(f),j=Math.min(i+1,n-1),v=smooth(f-i);
+ const year=Math.round(events[i].year+(events[j].year-events[i].year)*v);
+ const era=data.eras.find(a=>a.start<=year&&year<=a.end);
+ const active=events[i],z=1+.07*Math.sin(t*Math.PI);
+ const [ax,ay]=xy(active.xy),[bx,by]=xy(events[j].xy);
+ const cx=ax+(bx-ax)*v,cy=ay+(by-ay)*v;
+ c.save();c.translate(800,450);c.scale(z,z);c.translate(-800+(800-cx)*.07,-450+(450-cy)*.05);
+ c.drawImage(base,-80,-45);
+ if(era&&era.border.length){
+  c.beginPath();era.border.forEach((p,k)=>{const [x,y]=xy(p);k?c.lineTo(x,y):c.moveTo(x,y)});
+  c.setLineDash([12,6]);c.strokeStyle='#912d24';c.lineWidth=5;c.stroke();c.setLineDash([]);
+ }
+ let marker=[ax,ay];
+ for(let k=1;k<=j;k++){
+  const a=events[k-1],d=events[k],u=k<=i?1:v;
+  const [x,y]=xy(a.xy),[X,Y]=xy(d.xy);
+  if(Math.abs(X-x)>unit*stretch*180)continue;
+  const lift=Math.min(130,Math.hypot(X-x,Y-y)*.24);
+  c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+(X-x)*u*.5,y+((Y-y)*.5-lift)*u,x+(X-x)*u,y+(Y-y)*u-2*lift*u*(1-u));
+  c.lineWidth=7;c.strokeStyle='#0b313b85';c.stroke();
+  if(a.group!==d.group)c.setLineDash([9,8]);
+  c.lineWidth=3.5;c.strokeStyle=gold;c.stroke();c.setLineDash([]);
+  if(k===j)marker=[x+(X-x)*u,y+(Y-y)*u-2*lift*u*(1-u)]
+ }
+ for(let k=0;k<=i;k++){const [x,y]=xy(events[k].xy);circle(x,y,7,dark,gold,3)}
+ circle(...marker,13,gold,dark,4);circle(...marker,20+12*Math.sin(t*25)**2,null,'#ffda94b0',2);
+ const right=ax>1090,dx=right?-24:24;
+ c.font='bold 24px Arial';const w=Math.min(350,c.measureText(active.place).width)+32;
+ c.fillStyle=dark;c.fillRect(ax+dx-(right?w:0),ay-52,w,43);
+ text(active.place,ax+dx+(right?-16:16),ay-23,24,ivory,right?'right':'left','Arial',320);
+ c.restore();
+ const fade=c.createLinearGradient(0,0,0,900);
+ for(const [p,col] of [[0,'#051b22fa'],[.32,'#051b2200'],[.65,'#051b2200'],[.84,'#051b22ec'],[1,'#051b22']])fade.addColorStop(p,col);
+ c.fillStyle=fade;c.fillRect(0,0,1600,900);
+ c.strokeStyle='#f5d29065';c.lineWidth=1;c.strokeRect(23,23,1554,854);
+ text('A N C E S T R A L    T I M E    M A C H I N E',64,77,22,gold,'left','Arial');
+ text(String(year),58,196,126);
+ text(data.fictional?'FICTIONAL  /  DEMO':data.detailed?'PRIVATE  /  DETAILED':'PRIVATE  /  ALIASES',1534,77,20,aqua,'right','Arial');
+ text(era?era.label:'',1534,129,38,ivory,'right','Georgia',810);
+ if(era&&era.border.length)text('— —   SCENARIO BORDER',1534,165,17,gold,'right','Arial');
+ text(active.person,64,761,57,ivory,'left','Georgia',790);
+ text(active.event+'  ·  '+active.year+'  /  '+active.place,66,803,26,aqua,'left','Arial',880);
+ text('GENERATION  '+(active.depth+1)+'     /     '+(i+1)+' OF '+n,1534,764,22,gold,'right','Arial');
+ text('Records in date order  ·  Routes illustrative',1534,803,21,ivory,'right','Arial');
+ c.fillStyle='#b4d7c565';c.fillRect(66,840,1468,2);c.fillStyle=gold;c.fillRect(66,839,1468*(n>1?f/(n-1):t),4);
+ for(let k=0;k<n;k++)circle(66+1468*k/Math.max(1,n-1),841,k===i?8:4,k<=i?gold:aqua);
+ el('current').textContent=active.year+' · '+active.person+' · '+active.event+' · '+active.place;
+ el('context').textContent=year+'   /   '+(era?era.label+'   /   ':'')+(data.fictional?'Fictional scenario':'Private record map');
+ el('range').value=Math.round(t*10000);
+}
+const slider=document.querySelector('input');slider.id='range';
+let t=0,frame=null,prev=0;
+function stopFilm(){cancelAnimationFrame(frame);frame=null;el('play').textContent=t>=1?'Replay':'Play'}
+function tick(now){if(prev)t=clamp(t+(now-prev)*Number(el('speed').value)/(data.seconds*1000));prev=now;draw(t);if(t>=1)stopFilm();else frame=requestAnimationFrame(tick)}
+function play(){if(t>=1)t=0;prev=0;el('play').textContent='Pause';frame=requestAnimationFrame(tick)}
+function seek(v){stopFilm();t=clamp(v);draw(t);stopFilm()}
+slider.oninput=()=>seek(+slider.value/10000);
+el('play').onclick=()=>frame===null?play():stopFilm();
+el('prev').onclick=()=>seek(timeAt(Math.max(0,Math.ceil(position(t)-.00001)-1)));
+el('next').onclick=()=>seek(timeAt(Math.min(n-1,Math.floor(position(t)+.00001)+1)));
+el('summary').textContent=n+' mapped events · '+first+'–'+last+' · '+Object.values(data.skipped).reduce((a,b)=>a+b,0)+' exclusions';
+events.forEach((e,i)=>{const b=document.createElement('button');b.textContent=e.year+'   /   '+e.person+' · '+e.event+' · '+e.place;b.onclick=()=>seek(timeAt(i));el('list').appendChild(b)});
+draw(0);if(!matchMedia('(prefers-reduced-motion: reduce)').matches)play();
+</script></html>

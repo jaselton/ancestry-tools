@@ -270,6 +270,7 @@ def main():
     parser.add_argument('tree', type=Path)
     parser.add_argument('output', type=Path)
     parser.add_argument('--ledger', type=Path)
+    parser.add_argument('--timeline', type=Path, help='Ancestral Time Machine scenario JSON')
     parser.add_argument('--media', action='store_true', help='Extract supported GEDZIP attachments')
     media.options(parser)
     args = parser.parse_args()
@@ -290,6 +291,10 @@ def main():
         rows.append(dict(priority=2 if archive['missing'] else 4, id='GEDZIP',
                          finding='Attachment inventory', next='Check unresolved file references locally.',
                          inventory=archive))
+    if args.timeline:
+        from timemachine import story, render
+        scenario = json.loads(args.timeline.read_text(encoding='utf-8'), object_pairs_hook=unique_fields)
+        timeline = render(story(raw, scenario))
     packets, summary = prepare(rows)
     if not args.ledger:
         ledger['links'] = {r['id']: {'evidence': [], 'attempts': [], 'dna': [], 'searches': [], 'argument': '', 'next': ''}
@@ -301,6 +306,9 @@ def main():
     for name, content in [('queue.json', rows), ('ledger.json', ledger), ('proof.json', packets), ('counts.json', summary)]:
         (dest / name).write_text(json.dumps(content, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     report = dashboard(rows)
+    if args.timeline:
+        (dest/'timeline.html').write_text(timeline, encoding='utf-8')
+        report = report.replace('</h1>', '</h1><p><a href="timeline.html">Ancestral Time Machine</a></p>', 1)
     if view:
         media.from_zip(args.tree, dest, raw, args.lang if args.ocr else None)
         report = report.replace('</h1>', '</h1><a href="gallery.html">Open archive media</a>', 1)

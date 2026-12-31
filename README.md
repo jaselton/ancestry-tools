@@ -6,6 +6,57 @@ Read the [project survey](PROJECTS.md) for design references and review prioriti
 It never looks up people, contacts services, changes a tree or schedules work.
 The example uses invented records. Core review uses the standard library. OCR and TIFF previews use optional local tools.
 
+## Ancestral Time Machine
+
+[Download the fictional interactive demo](voyage.html) and open it
+locally, or build it from scratch. The Vale family, settlements, treaty, war and
+frontiers are invented. The map follows seven events over 500 years and 16
+generations. Select an event, scrub the timeline or change playback speed.
+
+```sh
+python3 timemachine.py voyage.ged voyage.json ../voyage --details
+python3 timemachine.py voyage.ged voyage.json ../film --details --mp4 --seconds 10
+python3 audit.py voyage.ged ../review-map --timeline voyage.json
+```
+
+Open index.html in a fresh output directory. The audit command adds a link
+to timeline.html. Optional silent index.mp4 export requires Python Playwright,
+Google Chrome and FFmpeg with libx264 on PATH. The HTML works offline without
+those tools. Reduced-motion settings disable autoplay.
+
+### Map a private snapshot
+
+Use a GEDCOM or GEDZIP and a private UTF-8 JSON file like voyage.json.
+Set **root** to the chosen INDI pointer and remove the fictional flag for
+real records. **places** maps exact PLAC strings to decimal [latitude, longitude].
+It takes precedence over PLAC / MAP / LATI and LONG coordinates, which use
+N/S and E/W prefixes. No online geocoding occurs. Optional **eras** take an
+inclusive start and end year, label and optional border polyline of coordinate
+pairs. The first matching era wins. Only add context you have independently
+verified. The tool supplies no historical border or war database.
+
+The importer follows recorded parent links in all family groups, including
+adoptive and other relationships. Each person appears at their nearest depth,
+with the root as generation 1. It includes individuals with a dated death
+through the current year. This filter depends on accurate records. Events
+need a single exact year or standard English month date and one mapped place.
+Supported events are birth, death, residence, emigration, immigration, burial
+and census. Each stop gets equal screen time regardless of elapsed years.
+The year counter interpolates between stops. Dashed arcs connect different
+people and solid arcs connect one person's consecutive records. Neither gives
+a verified itinerary or explains why anyone moved.
+
+Default exports replace names with aliases, hide place labels and round
+coordinates to whole degrees. Years, approximate locations and supplied era
+labels and lines remain visible in the HTML source and may identify a family.
+**--details** retains names, place labels and exact points. Inspect every
+export before sharing. Never put private inputs or outputs in a repository.
+
+The map uses [Natural Earth 1:110m land](https://www.naturalearthdata.com/downloads/110m-physical-vectors/110m-land/),
+[public domain](https://www.naturalearthdata.com/about/terms-of-use/).
+land.json contains exterior rings rounded to three decimals. Coastlines are
+generalized and small islands may be absent.
+
 ## Try the example
 
 Run from this directory, choosing a fresh output folder each time.

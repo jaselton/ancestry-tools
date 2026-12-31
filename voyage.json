@@ -1,0 +1,102 @@
+{
+  "root": "@I15@",
+  "fictional": true,
+  "places": {
+    "Linden Sound": [
+      55,
+      12
+    ],
+    "Amber Port": [
+      51,
+      3
+    ],
+    "Gull Haven": [
+      50,
+      -5
+    ],
+    "North Lantern": [
+      45,
+      -63
+    ],
+    "Birch Crossing": [
+      43,
+      -80
+    ],
+    "Cedar Bay": [
+      48,
+      -123
+    ],
+    "Pine Inlet": [
+      46,
+      -72
+    ]
+  },
+  "eras": [
+    {
+      "start": 1500,
+      "end": 1569,
+      "label": "The Sound treaty",
+      "border": [
+        [
+          56,
+          9
+        ],
+        [
+          54,
+          10
+        ],
+        [
+          52,
+          9
+        ],
+        [
+          50,
+          10
+        ]
+      ]
+    },
+    {
+      "start": 1570,
+      "end": 1679,
+      "label": "War of the two harbors",
+      "border": [
+        [
+          56,
+          6
+        ],
+        [
+          54,
+          7
+        ],
+        [
+          52,
+          5
+        ],
+        [
+          50,
+          6
+        ]
+      ]
+    },
+    {
+      "start": 1680,
+      "end": 1749,
+      "label": "The frontier dissolves"
+    },
+    {
+      "start": 1750,
+      "end": 1849,
+      "label": "Atlantic crossings"
+    },
+    {
+      "start": 1850,
+      "end": 1949,
+      "label": "The inland settlements"
+    },
+    {
+      "start": 1950,
+      "end": 2000,
+      "label": "A Pacific home"
+    }
+  ]
+}
