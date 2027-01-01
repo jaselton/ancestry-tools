@@ -305,3 +305,7 @@ This mode cannot verify the underlying genetic calls or parental side.
 The GEDCOM dashboard flags identical search log entries across links after
 normalizing case and whitespace. Include collection, place, date span and outcome
 to make a negative search reusable. Similar wording alone never blocks a search.
+
+## License
+
+This project is MIT licensed. See [LICENSE](LICENSE).
