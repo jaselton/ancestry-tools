@@ -24,3 +24,6 @@
 !voyage.json
 !test_timemachine.py
 !voyage.html
+
+!loc_search.py
+!test_loc_search.py

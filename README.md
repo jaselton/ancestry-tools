@@ -3,7 +3,7 @@
 Review GEDCOM evidence, identify possible duplicates, compare autosomal SNPs
 and check three-way segment overlaps locally with Python 3.9+.
 Read the [project survey](PROJECTS.md) for design references and review priorities.
-It never looks up people, contacts services, changes a tree or schedules work.
+Core review stays offline. Optional Library of Congress searches run separately.
 The example uses invented records. Core review uses the standard library. OCR and TIFF previews use optional local tools.
 
 ## Ancestral Time Machine
@@ -305,6 +305,21 @@ This mode cannot verify the underlying genetic calls or parental side.
 The GEDCOM dashboard flags identical search log entries across links after
 normalizing case and whitespace. Include collection, place, date span and outcome
 to make a negative search reusable. Similar wording alone never blocks a search.
+
+## Optional Library of Congress searches
+
+Use Python 3.9+ to search [loc.gov](https://www.loc.gov/apis/json-and-yaml/) for public terms. Only the command contacts the API. It reads no tree, track, DNA or other project data. Do not enter private names. Run from this repository.
+
+```sh
+python3 loc_search.py '"Vale Harbour"' --count 5 > ~/loc-leads.json
+python3 loc_search.py '"Vale Harbour"' --count 5 --offline --html > ~/loc-leads.html
+```
+
+Open **Library of Congress** in a newly generated Time Machine HTML map and select the JSON file. The list stays local until you follow an item link. Existing exported pages are unchanged. The printable HTML also works independently. Verify identity, original date, provenance and reuse rights before citing a match.
+
+Use `--collection papers` for Chronicling America, or select `maps`, `manuscripts`, `veterans` or `all`. Optional filters include `--dates 1941-03-01/1941-03-31` and `--page 2`. A date filter may hide later oral histories. Each invocation requests one page, with a maximum of 50 results. Only use an export after the command succeeds.
+
+Local cache at `~/.cache/loc-research/AncestryTools.db` includes query text. Remove the file to clear it. Use `--refresh` for a new response. A shared timestamp spaces outgoing searches by at least five seconds. A challenge, HTTP error or timeout ends the command without automatic retries. Follow the [Library limits](https://www.loc.gov/apis/json-and-yaml/working-within-limits/). Only if approved for this project, set `ANCESTRY_LOC_USER_AGENT` privately in your environment. Never commit an issued identifier or include it in exports.
 
 ## License
 
