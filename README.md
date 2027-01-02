@@ -1,5 +1,11 @@
 # Ancestors · Offline evidence review
 
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="launch-still.webp">
+  <img src="launch.webp" width="100%" alt="Ancestry Tools. Review possible duplicates offline.">
+</picture>
+
+
 Review GEDCOM evidence, identify possible duplicates, compare autosomal SNPs
 and check three-way segment overlaps locally with Python 3.9+.
 Read the [project survey](PROJECTS.md) for design references and review priorities.
